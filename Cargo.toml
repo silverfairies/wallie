@@ -22,3 +22,26 @@ codegen-units = 1
 strip = true
 debug = 0
 opt-level = "z"
+
+[workspace.lints.rust]
+unused = "deny" 
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+
+unwrap_used = "warn"
+expect_used = "warn"
+indexing_slicing = "warn"
+arithmetic_side_effects = "warn"
+unreachable = "warn"
+unimplemented = "deny"
+unchecked_time_subtraction = "warn"
+todo = "warn"
+string_slice = "deny"
+panic_in_result_fn = "deny"
+panic = "deny"
+exit = "deny"
+as_conversions = "warn"
+
+cargo = { level = "warn", priority = -1 }

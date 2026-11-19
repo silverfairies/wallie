@@ -11,6 +11,9 @@ repository.workspace = true
 name = "wallie_lib"
 crate-type = ["lib"]
 
+[lints]
+workspace = true
+
 [dependencies]
 chrono = { version = "0.4.45", default-features = false, features = ["std", "clock", "serde", "now"] }
 interprocess = { version = "2.4.6", default-features = false }

@@ -7,6 +7,9 @@ description.workspace = true
 readme.workspace = true
 repository.workspace = true
 
+[lints]
+workspace = true
+
 [dependencies]
 constcat = "0.6.1"
 interprocess = { version = "2.4.2", default-features = false }
