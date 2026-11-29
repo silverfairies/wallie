@@ -26,7 +26,10 @@ pub enum Renderer {
     Feh, //TODO: similar to swaybg, something like `feh --bg-scale {img}`
     ///A not yet implemented interface to wmsetbg of WindowMaker
     #[allow(unused)]
-    Wmsetbg, //TODO: `wmsetbg {img}`
+    WindowMaker, //TODO: `wmsetbg {img}`
+    ///A not yet implemented interface to IceWM
+    #[allow(unused)]
+    IceWM, //TODO: `icewmbg -p -i {img}`
     #[allow(unused)]
     Other(PathBuf, Vec<String>),
 }
@@ -83,7 +86,7 @@ impl Renderer {
                 "plasma-apply-wallpaperimage",
                 vec![picture.to_str().unwrap()],
             ),
-            Renderer::Cosmic | Renderer::Feh | Renderer::Wmsetbg => todo!(),
+            Renderer::Cosmic | Renderer::Feh | Renderer::WindowMaker | Renderer::IceWM => todo!(),
             Renderer::Other(path, args) => Command::new(path.to_str().unwrap())
                 .args(
                     [
@@ -131,7 +134,7 @@ impl Renderer {
                 }
                 Ok(process::ExitStatus::default())
             }
-            Renderer::Cosmic | Renderer::Feh | Renderer::Wmsetbg => todo!(),
+            Renderer::Cosmic | Renderer::Feh | Renderer::WindowMaker | Renderer::IceWM => todo!(),
             Renderer::Plasma => {
                 eprintln!(
                     "No need to initialize KDE Plasma. If it isn't started at this point, then I don't know."
@@ -176,7 +179,7 @@ impl Renderer {
                 );
                 Ok(process::ExitStatus::default())
             }
-            Renderer::Feh | Renderer::Wmsetbg => todo!(),
+            Renderer::Feh | Renderer::WindowMaker | Renderer::IceWM => todo!(),
             Renderer::Other(path, _) => Command::new("/bin/pkill")
                 .arg(path.to_str().unwrap().to_string().split_off(5))
                 .status(),
