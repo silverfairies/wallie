@@ -19,7 +19,7 @@ pub enum Message {
     InfoAnswer(Info),
     SetControlFlow(bool),
     ToggleControlFlow,
-    Confirmation(Box<Message>),
+    Confirmation(Box<Self>),
 }
 
 ///Information for the curent state of wallie-daemon
@@ -39,16 +39,18 @@ struct MessageWrapper {
 
 #[allow(unused)]
 fn await_message() -> Result<(Message, bool), Error> {
+    todo!();
     Err(Error::NotImplemented)
 }
 
 /**Send a message to the server.
 
+# Errors
 As this does not await a response and returns immedeately upon sending the message, you can not
 use `Message::InfoRequest` here. If you do, the function will throw an `Error::NotAllowed` error.
 */
 pub fn send_message(msg: Message) -> Result<(), Error> {
-    if let Message::InfoRequest = msg {
+    if matches!(msg, Message::InfoRequest) {
         Err(Error::NotAllowed(
             "Unproper use of send_message(). InfoRequest expects a response, but this function does not await a responce. Use send_message_await() instead.".to_string(),
         ))
@@ -83,9 +85,21 @@ pub fn send_message_await(msg: Message) -> Result<Message, Error> {
 Use `send_message_await()` with a request instead of reading the socket directly, as this may intercept the server-client communication from other clients.
 If there will be a need, in the future there will be created a special socket or file to advertise the state of wallie-daemon.
 */
-pub fn deserealise(request: &str) -> Result<(Message, bool), Error> {
+pub fn deserialise(request: &str) -> Result<(Message, bool), Error> {
     let data: MessageWrapper = ron::from_str(request)?;
     Ok((data.msg, data.awaits_confirmation))
+}
+
+/**A function for the server to write to the socket directly and serealize without depending on serde directly.
+
+Use `send_message_await()` with a request instead of reading the socket directly, as this may intercept the server-client communication from other clients.
+If there will be a need, in the future there will be created a special socket or file to advertise the state of wallie-daemon.
+*/
+pub fn serialise(request: Message) -> Result<String, Error> {
+    Ok(ron::to_string(&MessageWrapper {
+        msg: request,
+        awaits_confirmation: false,
+    })?)
 }
 
 fn call_server(request: &str) -> Result<(), Error> {

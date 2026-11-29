@@ -11,8 +11,7 @@ use interprocess::local_socket::{
 
 mod manager;
 use manager::Manager;
-use ron::error::SpannedResult;
-use wallie_lib::{communicate::Message, dprint};
+use wallie_lib::communicate::{Message, serialise};
 
 mod dataset;
 
@@ -76,14 +75,14 @@ fn main() -> Result<(), Error> {
             if let Ok(request) = socket {
                 let mut buffer = String::new();
                 BufReader::new(request).read_to_string(&mut buffer)?;
-                let request_deser = wallie_lib::communicate::deserealise(&buffer);
+                let request_deser = wallie_lib::communicate::deserialise(&buffer);
                 if let Ok(request_text) = request_deser {
                     match request_text.0 {
                         Message::Kill => living = false,
                         Message::Next => manager.next_picture(true)?,
                         Message::Reload => manager.init_pictures()?,
                         Message::InfoRequest => listener.accept()?.write_all(
-                            ron::to_string(&Message::InfoAnswer(manager.get_info()))
+                            serialise(Message::InfoAnswer(manager.get_info()))
                                 .unwrap()
                                 .as_bytes(),
                         )?,

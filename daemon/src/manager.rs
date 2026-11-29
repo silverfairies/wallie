@@ -1,6 +1,6 @@
 use rand::rngs::SmallRng;
 use sysinfo::{ProcessRefreshKind, RefreshKind, System};
-use wallie_lib::communicate::Info;
+use wallie_lib::{communicate::Info, dataset::Database};
 
 use crate::{
     dataset::{Heap, Simple, WallLoader},
@@ -8,8 +8,7 @@ use crate::{
 };
 
 use std::{
-    env::{self, args, home_dir},
-    fs::read_to_string,
+    env::args,
     io::Error,
     ops::Sub,
     path::PathBuf,
@@ -117,26 +116,7 @@ impl Manager {
             ))?)
         } else {
             eprintln!("Heap");
-            Box::new(Heap::generate(
-                ron::from_str(
-                    read_to_string(
-                        PathBuf::from_str(
-                            &env::var("XDG_CONFIG_HOME").unwrap_or(
-                                home_dir()
-                                    .unwrap()
-                                    .join(".config")
-                                    .to_str()
-                                    .unwrap()
-                                    .to_string(),
-                            ),
-                        )
-                        .unwrap()
-                        .join("wallie/database.ron"),
-                    )?
-                    .as_str(),
-                )
-                .unwrap_or_default(),
-            ))
+            Box::new(Heap::generate(Database::load()))
         };
         Ok((mode, timing, renderer))
     }

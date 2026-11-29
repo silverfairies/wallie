@@ -1,4 +1,7 @@
-use std::{io::Error, path::PathBuf};
+use std::{
+    io::{Error, ErrorKind},
+    path::PathBuf,
+};
 
 use rand::{
     distr::{Distribution, weighted::WeightedIndex},
@@ -37,7 +40,12 @@ impl WallLoader for Heap {
             Ok(new_wallpaper.path)
         } else {
             self.reload()?;
-            Ok(self.wallpapers.first().unwrap().path.to_path_buf())
+            Ok(self
+                .wallpapers
+                .first()
+                .ok_or(Error::new(ErrorKind::NotFound, "No valid picture found."))?
+                .path
+                .to_path_buf())
         }
     }
 
@@ -91,8 +99,11 @@ impl Default for Heap {
 }
 
 pub trait WallLoader {
+    ///Get next wallpaper
     fn next(&mut self, generator: &mut SmallRng) -> Result<PathBuf, Error>;
+    ///Reload the database
     fn reload(&mut self) -> Result<(), Error>;
+    ///No clue what this one means
     fn reload_static(&mut self) -> Result<(), Error>;
 }
 

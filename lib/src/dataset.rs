@@ -1,8 +1,9 @@
-use std::{collections::HashMap, fs::read_to_string, io::Error, path::PathBuf};
+use std::{collections::HashMap, fs::read_to_string, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
+use xdg::BaseDirectories;
 
-use crate::rules::Rule;
+use crate::{Error, rules::Rule};
 
 #[derive(Debug, Serialize, Deserialize, Default, Clone)]
 pub struct Database {
@@ -12,10 +13,12 @@ pub struct Database {
 }
 
 impl Database {
-    pub fn from_file(path: PathBuf) -> Result<Database, Error> {
-        ron::from_str(read_to_string(path)?.as_str()).map_err(Error::other)
+    #[allow(unused)]
+    pub fn from_directories(path: PathBuf) -> Result<Self, Error> {
+        Err(Error::NotImplemented)
     }
 
+    ///Returns the new wallpapers and distribution for them, but only if the active rules changed
     pub fn get_walls(
         &self,
         current_rules: &Vec<Rule>,
@@ -48,7 +51,7 @@ impl Database {
             }
         }
         if changed {
-            let tags = self.generate(&new_rules);
+            let tags = self.evaluate_rules(&new_rules);
             let mut wallpapermap: HashMap<Wallpaper, (u32, u8)> = HashMap::new();
             for wallpaper in self.wallpapers.clone() {
                 for tag in &wallpaper.tags {
@@ -81,16 +84,39 @@ impl Database {
         }
     }
 
-    fn generate(&self, rules: &Vec<Rule>) -> HashMap<Tag, (u32, u8)> {
+    ///Load Database. If no database is found, returns an empty one.
+    #[must_use]
+    pub fn load() -> Self {
+        let xdg_dir = BaseDirectories::with_prefix("wallie");
+        if let Some(db_path) = xdg_dir.find_data_file("database.ron") {
+            if let Ok(db) = Self::load_failing(db_path) {
+                db
+            } else {
+                Self {
+                    ..Default::default()
+                }
+            }
+        } else {
+            Self {
+                ..Default::default()
+            }
+        }
+    }
+
+    fn load_failing(path: PathBuf) -> Result<Self, Error> {
+        Ok(ron::from_str(read_to_string(path)?.as_str())?)
+    }
+
+    fn evaluate_rules(&self, rules: &Vec<Rule>) -> HashMap<Tag, (u32, u8)> {
         let mut min_level: u8 = 0;
         for rule in rules {
             if !rule.transparent && rule.level > min_level {
                 min_level = rule.level;
             }
         }
-        let ruled = rules.iter().filter(|rule| rule.level >= min_level);
+        let applying_rules = rules.iter().filter(|rule| rule.level >= min_level);
         let mut tags: HashMap<Tag, (u32, u8)> = HashMap::new();
-        for rule in ruled {
+        for rule in applying_rules {
             let (tags_list, weight, level) = rule.load();
             for tag in tags_list {
                 if tags.contains_key(&tag) {
@@ -147,4 +173,10 @@ enum WallpaperType {
     Picture,
     Animation,
     Video,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Directory {
+    pub tag: Tag,
+    pub wallpapers: Vec<Wallpaper>,
 }

@@ -1,7 +1,7 @@
 /*!
 A library to build gui or other interfaces to wallie-daemon.
 */
-#![warn(missing_docs)]
+//#![warn(missing_docs)]
 use std::io;
 
 use thiserror::Error;
