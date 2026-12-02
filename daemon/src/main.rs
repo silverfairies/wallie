@@ -94,6 +94,7 @@ fn main() -> Result<(), Error> {
                             }
                         }
                         Message::ToggleControlFlow => manager.toggle(),
+                        Message::LoadImg(img) => manager.set_img(img.as_path())?,
                         _ => manager.next_picture(false)?,
                     }
                 } else {

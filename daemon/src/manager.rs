@@ -9,9 +9,9 @@ use crate::{
 
 use std::{
     env::args,
-    io::Error,
+    io::{Error, ErrorKind},
     ops::Sub,
-    path::PathBuf,
+    path::{Path, PathBuf},
     str::FromStr,
     time::{Duration, Instant},
 };
@@ -144,6 +144,36 @@ impl Manager {
             self.last_change = State::Playing(Instant::now());
         }
         Ok(())
+    }
+
+    pub fn set_img(&mut self, new_wallpaper: &Path) -> Result<(), Error> {
+        if !new_wallpaper.is_file() {
+            Err(Error::new(
+                ErrorKind::NotFound,
+                format!("{new_wallpaper:?}"),
+            ))
+        } else {
+            let exit = self.renderer.change(&new_wallpaper, &mut self.process_list);
+            if let Err(e) = exit {
+                eprintln!(
+                    "Some error while changing background happened: {}\nExpected wallpaper: {:#?}",
+                    e, new_wallpaper
+                );
+            } else if let Ok(e) = exit {
+                if !e.success() {
+                    eprintln!(
+                        "Some error while changing background happened: {:#?}",
+                        e.code()
+                    );
+                } else {
+                    self.current_wallpaper = Some(new_wallpaper.to_path_buf());
+                }
+            }
+            if let State::Playing(_) = self.last_change {
+                self.last_change = State::Playing(Instant::now());
+            }
+            Ok(())
+        }
     }
 
     pub fn init_pictures(&mut self) -> Result<(), Error> {

@@ -13,7 +13,7 @@ use wallie_lib::{
     rules::{Condition, Rule, Time, TimeRange},
 };
 
-const COMMANDS: [&str; 13] = [
+const COMMANDS: [&str; 14] = [
     "next",
     "kill",
     "reload",
@@ -27,6 +27,7 @@ const COMMANDS: [&str; 13] = [
     "-h",
     "--help",
     "generate-config",
+    "img",
 ];
 const HELP: &str = concat!(env!("CARGO_PKG_NAME"), " v", env!("CARGO_PKG_VERSION"), "
 
@@ -62,6 +63,9 @@ Commands:
                 Time left till next wallpaper
             -e, --exact
                 Specify timings in nanoseconds instead of whole seconds
+
+    img path
+        Force specific wallpaper
 ");
 
 fn main() {
@@ -73,6 +77,7 @@ fn main() {
             "info" => info(arg).unwrap(),
             "help" | "-h" | "--help" => println!("{}", HELP),
             "generate-config" => generate_config(),
+            "img" => set_image(arg).unwrap(),
             _ => send_message(convert_str_msg(entry.trim()).unwrap()).unwrap(),
         }
         unproper = false;
@@ -80,6 +85,26 @@ fn main() {
     if unproper {
         eprintln!("Unproper arguments!");
     }
+}
+
+fn set_image<I: Iterator<Item = String>>(mut arguments: I) -> Result<(), Error> {
+    let path = PathBuf::from_str(
+        arguments
+            .next()
+            .ok_or(io::Error::new(
+                ErrorKind::InvalidInput,
+                "No wallpaper path provided!",
+            ))?
+            .as_str(),
+    )
+    .unwrap_or_default();
+    if !path.is_file() {
+        return Err(Error::Io(io::Error::new(
+            ErrorKind::NotFound,
+            "Invalid wallpaper path provided!",
+        )));
+    }
+    send_message(Message::LoadImg(path))
 }
 
 fn info<I: Iterator<Item = String>>(arguments: I) -> Result<(), Error> {

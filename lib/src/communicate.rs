@@ -19,6 +19,7 @@ pub enum Message {
     InfoAnswer(Info),
     SetControlFlow(bool),
     ToggleControlFlow,
+    LoadImg(PathBuf),
     Confirmation(Box<Self>),
 }
 
