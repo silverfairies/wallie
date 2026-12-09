@@ -2,7 +2,7 @@ use std::{
     env,
     io::{self, ErrorKind},
     path::{Path, PathBuf},
-    process::{self, Command},
+    process::{self, Command, ExitStatus},
     str::FromStr,
     thread::sleep,
     time::Duration,
@@ -70,7 +70,10 @@ impl Renderer {
     ) -> Result<process::ExitStatus, io::Error> {
         let _ = self.spawn(picture, process_list)?;
         match self {
-            Renderer::Awww => spawn("awww", vec!["img", picture.to_str().unwrap()]),
+            Renderer::Awww => {
+                spawn_detached("awww", vec!["img", picture.to_str().unwrap()])?;
+                Ok(ExitStatus::default())
+            }
             Renderer::Swaybg => {
                 spawn_detached("swaybg", vec!["-i", picture.to_str().unwrap()])?;
                 sleep(Duration::from_millis(100));
@@ -192,30 +195,41 @@ impl Renderer {
 }
 
 fn spawn(program: &str, args: Vec<&str>) -> Result<process::ExitStatus, io::Error> {
-    match Command::new(format!("/bin/{}", program))
-        .args(args.clone())
-        .status()
-    {
+    match Command::new(program).args(args.clone()).status() {
         Err(error) if error.kind() == ErrorKind::NotFound => {
-            Command::new(format!("/usr/local/bin/{}", program))
-                .args(args)
+            match Command::new(format!("/bin/{}", program))
+                .args(args.clone())
                 .status()
+            {
+                Err(error) if error.kind() == ErrorKind::NotFound => {
+                    Command::new(format!("/usr/local/bin/{}", program))
+                        .args(args)
+                        .status()
+                }
+                smth => smth,
+            }
         }
         smth => smth,
     }
 }
 
 fn spawn_detached(program: &str, args: Vec<&str>) -> Result<(), io::Error> {
-    if let Err(error) = Command::new(format!("/bin/{}", program))
-        .args(args.clone())
-        .spawn()
-    {
+    if let Err(error) = Command::new(program).args(args.clone()).spawn() {
         if error.kind() == ErrorKind::NotFound {
-            Command::new(format!("/usr/local/bin/{}", program))
-                .args(args)
-                .spawn()?;
+            if let Err(error) = Command::new(format!("/bin/{}", program))
+                .args(args.clone())
+                .spawn()
+            {
+                if error.kind() == ErrorKind::NotFound {
+                    Command::new(format!("/usr/local/bin/{}", program))
+                        .args(args)
+                        .spawn()?;
+                } else {
+                    return Err(error);
+                }
+            }
         } else {
-            Err(error)?;
+            return Err(error);
         }
     }
     Ok(())
