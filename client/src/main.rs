@@ -9,25 +9,11 @@ use std::{
 use wallie_lib::{
     Error,
     communicate::{Message, send_message, send_message_await},
-    dataset::{Database, Tag, Wallpaper},
-    rules::{Condition, Rule, Time, TimeRange},
 };
 
-const COMMANDS: [&str; 14] = [
-    "next",
-    "kill",
-    "reload",
-    "info",
-    "img",
-    "help",
-    "pause",
-    "resume",
-    "toggle",
-    "help",
-    "-h",
-    "--help",
-    "generate-config",
-    "img",
+const COMMANDS: [&str; 13] = [
+    "next", "kill", "reload", "info", "img", "help", "pause", "resume", "toggle", "help", "-h",
+    "--help", "img",
 ];
 const HELP: &str = concat!(env!("CARGO_PKG_NAME"), " v", env!("CARGO_PKG_VERSION"), "
 
@@ -75,8 +61,7 @@ fn main() {
     if let Some(entry) = arg.next() {
         match entry.trim() {
             "info" => info(arg).unwrap(),
-            "help" | "-h" | "--help" => println!("{}", HELP),
-            "generate-config" => generate_config(),
+            "help" | "-h" | "--help" => println!("{HELP}"),
             "img" => set_image(arg).unwrap(),
             _ => send_message(convert_str_msg(entry.trim()).unwrap()).unwrap(),
         }
@@ -91,10 +76,7 @@ fn set_image<I: Iterator<Item = String>>(mut arguments: I) -> Result<(), Error> 
     let path = PathBuf::from_str(
         arguments
             .next()
-            .ok_or(io::Error::new(
-                ErrorKind::InvalidInput,
-                "No wallpaper path provided!",
-            ))?
+            .ok_or_else(|| io::Error::new(ErrorKind::InvalidInput, "No wallpaper path provided!"))?
             .as_str(),
     )
     .unwrap_or_default();
@@ -121,12 +103,12 @@ fn info<I: Iterator<Item = String>>(arguments: I) -> Result<(), Error> {
     let mut request = Vec::new();
     for arg in arguments {
         request.append(&mut parser(
-            arg.strip_prefix('-')
-                .ok_or(io::Error::new(
+            arg.strip_prefix('-').ok_or_else(|| {
+                io::Error::new(
                     io::ErrorKind::InvalidInput,
-                    format!("Invalid argument: {}", arg),
-                ))?
-                .to_string(),
+                    format!("Invalid argument: {arg}"),
+                )
+            })?,
             &info_args,
         )?);
     }
@@ -186,7 +168,7 @@ fn info<I: Iterator<Item = String>>(arguments: I) -> Result<(), Error> {
                         }
                     }
                     if request.contains(&"state".to_string()) {
-                        println!("Playing: {}", if response.playing { "yes" } else { "no" })
+                        println!("Playing: {}", if response.playing { "yes" } else { "no" });
                     }
                 } else {
                     if let Some(wallpaper) = response.current_wallpaper {
@@ -239,7 +221,7 @@ fn info<I: Iterator<Item = String>>(arguments: I) -> Result<(), Error> {
                         }
                     }
                     if request.contains(&"state".to_string()) {
-                        println!("{}", response.playing)
+                        println!("{}", response.playing);
                     }
                 } else {
                     if let Some(wallpaper) = response.current_wallpaper {
@@ -254,17 +236,17 @@ fn info<I: Iterator<Item = String>>(arguments: I) -> Result<(), Error> {
                         println!("{}", response.duration.as_secs());
                         println!("{}", response.time_left.as_secs());
                     }
-                    println!("{}", response.playing)
+                    println!("{}", response.playing);
                 }
             }
         }
     } else {
-        eprintln!("Wrong response body: {:?}", response);
+        eprintln!("Wrong response body: {response:?}");
     }
     Ok(())
 }
 
-fn parser(arg: String, possible_arguments: &[(&str, char)]) -> Result<Vec<String>, Error> {
+fn parser(arg: &str, possible_arguments: &[(&str, char)]) -> Result<Vec<String>, Error> {
     let mut parsed = Vec::new();
     if arg.starts_with('-') {
         let argument = arg.strip_prefix('-').unwrap();
@@ -272,12 +254,13 @@ fn parser(arg: String, possible_arguments: &[(&str, char)]) -> Result<Vec<String
             possible_arguments
                 .iter()
                 .find(|possible| possible.0 == argument)
-                .ok_or(io::Error::new(
-                    std::io::ErrorKind::InvalidInput,
-                    format!("Invalid argument: {}", argument),
-                ))?
+                .ok_or_else(|| {
+                    io::Error::new(
+                        std::io::ErrorKind::InvalidInput,
+                        format!("Invalid argument: {argument}"),
+                    )
+                })?
                 .0
-                .to_owned()
                 .to_string(),
         ])
     } else {
@@ -286,12 +269,13 @@ fn parser(arg: String, possible_arguments: &[(&str, char)]) -> Result<Vec<String
                 possible_arguments
                     .iter()
                     .find(|possible| possible.1 == each)
-                    .ok_or(io::Error::new(
-                        std::io::ErrorKind::InvalidInput,
-                        format!("Invalid argument: {}", each),
-                    ))?
+                    .ok_or_else(|| {
+                        io::Error::new(
+                            std::io::ErrorKind::InvalidInput,
+                            format!("Invalid argument: {each}"),
+                        )
+                    })?
                     .0
-                    .to_owned()
                     .to_string(),
             );
         }
@@ -312,88 +296,4 @@ fn convert_str_msg(request: &str) -> Result<Message, Error> {
             "Invalid command",
         ))),
     }
-}
-
-fn generate_config() {
-    //if !PathBuf::from_str("~/.config/wallie/test").unwrap().exists() {
-    //    if !PathBuf::from_str("~/.config/wallie").unwrap().exists() {
-    let data = Database {
-        tags: vec![
-            Tag {
-                name: "dark".to_string(),
-            },
-            Tag {
-                name: "anime".to_string(),
-            },
-            Tag {
-                name: "light".to_string(),
-            },
-        ],
-        wallpapers: vec![
-            Wallpaper::new(
-                PathBuf::from_str("/home/argentum/Pictures/Wallpapers/112.jpg").unwrap(),
-                vec![Tag {
-                    name: "dark".to_string(),
-                }],
-            ),
-            Wallpaper::new(
-                PathBuf::from_str("/home/argentum/Pictures/Wallpapers/sve.png").unwrap(),
-                vec![Tag {
-                    name: "light".to_string(),
-                }],
-            ),
-            Wallpaper::new(
-                PathBuf::from_str("/home/argentum/Pictures/Wallpapers/100.png").unwrap(),
-                vec![Tag {
-                    name: "light".to_string(),
-                }],
-            ),
-            Wallpaper::new(
-                PathBuf::from_str("/home/argentum/Pictures/Wallpapers/Anime/8808094.png").unwrap(),
-                vec![Tag {
-                    name: "anime".to_string(),
-                }],
-            ),
-        ],
-        rules: vec![
-            Rule::new(
-                "day".to_string(),
-                1,
-                1,
-                false,
-                vec![Tag {
-                    name: "light".to_string(),
-                }],
-                Condition::Time(Time::Daily {
-                    timerange: TimeRange::new((20, 0, 0), (8, 0, 0)),
-                }),
-            ),
-            Rule::new(
-                "night".to_string(),
-                1,
-                1,
-                false,
-                vec![Tag {
-                    name: "dark".to_string(),
-                }],
-                Condition::Time(Time::Daily {
-                    timerange: TimeRange::new((8, 0, 0), (20, 0, 0)),
-                }),
-            ),
-            Rule::new(
-                "Anime".to_string(),
-                1,
-                1,
-                false,
-                vec![Tag {
-                    name: "anime".to_string(),
-                }],
-                Condition::Always,
-            ),
-        ],
-    };
-    println!(
-        "{}",
-        ron::ser::to_string_pretty(&data, PrettyConfig::new()).unwrap()
-    );
 }
