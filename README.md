@@ -1,6 +1,6 @@
-# <span style="color: white">Wallie</span>
+# Wallie
 
-A (planned to be) powerful wallpaper manager for the Linux Desktop. It does not render wallpapers by itself, but allows to manage automaticly switching wallpapers based on different rules and events.
+A (planned to be) powerful wallpaper manager for the Unix Desktop. It does not render wallpapers by itself, but allows to manage automaticly switching wallpapers based on different rules and events.
 
 <span style="color: gold">**IMPORTANT:**</span> Wallie is tested to work only on Linux (tested on Void Linux) and FreeBSD. It is not tested on any other \*nix systems, but may work and any test information is welcome. I will never try to port it for Windows, due to how different the systems work, althrough it may become compatible "accidentaly", and contributions are welcome.
 
@@ -37,12 +37,12 @@ Rules are the central feature of Wallie. Each rule has a condition, that could b
 
 #### Events
 
-Evants are rules that change the wallpaper immidiately upon becoming true.
+Events are rules that change the wallpaper immidiately upon becoming true.
 
 ## Installation
 
 ### Binaries
-Binaries are available only for Linux (tested under Void Linux) under Releases after the first release. You also need some wallpaper renderer, supported ones are listed below, but any that support terminal control may work.
+There are no binary distributions provided yet. After the first stable version (after 1.0.0) you can help by including into your distribution's/operating system's binary repositories. You also need some wallpaper renderer, supported ones are listed below, but any that support terminal control may work.
 
 ### From Source
 For unsupported platforms or latest features you can compile from source directly. Make sure to have git, cargo and some shell installed.
