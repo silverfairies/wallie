@@ -1,4 +1,10 @@
-use std::{collections::HashMap, fs::read_to_string, path::PathBuf};
+use std::{
+    collections::HashMap,
+    fmt::{self, Display},
+    fs::{File, read_to_string},
+    io::Write,
+    path::{Path, PathBuf},
+};
 
 use serde::{Deserialize, Serialize};
 use xdg::BaseDirectories;
@@ -107,6 +113,16 @@ impl Database {
         Ok(ron::from_str(read_to_string(path)?.as_str())?)
     }
 
+    pub fn save(&self) -> Result<(), Error> {
+        let xdg_dir = BaseDirectories::with_prefix("wallie");
+        let db_path = xdg_dir.place_data_file("database.ron")?;
+        let mut db_file = File::create(db_path)?;
+        db_file.write_all(
+            ron::ser::to_string_pretty(self, ron::ser::PrettyConfig::default())?.as_bytes(),
+        )?;
+        Ok(())
+    }
+
     fn evaluate_rules(&self, rules: &Vec<Rule>) -> HashMap<Tag, (u32, u8)> {
         let mut min_level: u8 = 0;
         for rule in rules {
@@ -140,15 +156,47 @@ pub struct Tag {
     pub name: String,
 }
 
+impl Tag {
+    pub fn new(name: String) -> Self {
+        Self { name }
+    }
+
+    pub fn get_name(&self) -> &str {
+        &self.name
+    }
+}
+
+impl PartialEq<String> for Tag {
+    fn eq(&self, other: &String) -> bool {
+        self.name == *other
+    }
+}
+
+impl PartialEq<Tag> for String {
+    fn eq(&self, other: &Tag) -> bool {
+        *self == other.name
+    }
+}
+
+impl Display for Tag {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.name)
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, Hash, PartialEq, Eq)]
 pub struct Wallpaper {
     name: String,
-    pub path: PathBuf,
-    tags: Vec<Tag>,
+    path: PathBuf,
+    pub tags: Vec<Tag>,
     r#type: WallpaperType,
 }
 
 impl Wallpaper {
+    pub fn get_path(&self) -> &Path {
+        &self.path
+    }
+
     pub fn new(path: PathBuf, tags: Vec<Tag>) -> Self {
         Self {
             name: path.file_name().unwrap().to_str().unwrap().to_string(),
@@ -165,6 +213,18 @@ impl Wallpaper {
             tags,
             r#type: WallpaperType::Picture,
         }
+    }
+}
+
+impl PartialEq<Path> for Wallpaper {
+    fn eq(&self, other: &Path) -> bool {
+        self.path == *other
+    }
+}
+
+impl PartialEq<Wallpaper> for Path {
+    fn eq(&self, other: &Wallpaper) -> bool {
+        *self == other.path
     }
 }
 

@@ -27,24 +27,24 @@ impl WallLoader for Heap {
         if let Some(distribution) = self.distribution.to_owned() {
             let mut new_wallpaper = self.wallpapers[distribution.sample(generator)].to_owned();
             for _ in 0..24 {
-                if new_wallpaper.path.is_file() {
+                if new_wallpaper.get_path().is_file() {
                     break;
                 } else {
                     eprintln!(
                         "Some files were deleted or moved. Not found: {}. Please regenerate the dabase for this warning to go away.",
-                        new_wallpaper.path.to_str().unwrap()
+                        new_wallpaper.get_path().to_str().unwrap()
                     );
                     new_wallpaper = self.wallpapers[distribution.sample(generator)].to_owned();
                 }
             }
-            Ok(new_wallpaper.path)
+            Ok(new_wallpaper.get_path().to_path_buf())
         } else {
             self.reload()?;
             Ok(self
                 .wallpapers
                 .first()
                 .ok_or(Error::new(ErrorKind::NotFound, "No valid picture found."))?
-                .path
+                .get_path()
                 .to_path_buf())
         }
     }

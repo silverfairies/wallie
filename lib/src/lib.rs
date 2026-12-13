@@ -12,12 +12,14 @@ pub mod rules;
 
 #[doc(hidden)]
 #[cfg(debug_assertions)]
+#[inline]
 pub fn dprint(print: String) {
     eprintln!("{}", print);
 }
 
 #[doc(hidden)]
 #[cfg(not(debug_assertions))]
+#[inline]
 pub fn dprint(_print: String) {
     ()
 }
