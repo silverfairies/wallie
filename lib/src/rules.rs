@@ -1,3 +1,5 @@
+use std::fmt::{self, Display};
+
 use chrono::{Datelike, Local, Month, NaiveDate, NaiveTime, Weekday};
 use serde::{Deserialize, Serialize};
 
@@ -5,12 +7,12 @@ use crate::dataset::Tag;
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct Rule {
-    name: String,
-    weight: u32,
+    pub name: String,
+    pub weight: u32,
     pub level: u8,
     pub transparent: bool,
-    tags: Vec<Tag>,
-    condition: Condition,
+    pub tags: Vec<Tag>,
+    pub condition: Condition,
 }
 
 impl Rule {
@@ -63,6 +65,17 @@ impl Condition {
     }
 }
 
+impl Display for Condition {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Condition::Never => write!(f, "Never"),
+            Condition::Always => write!(f, "Always"),
+            Condition::Time(time) => write!(f, "{time}"),
+            Condition::Script(_) => write!(f, "Script"),
+        }
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub enum Time {
     #[allow(unused)]
@@ -111,6 +124,37 @@ impl Time {
     }
 }
 
+impl Display for Time {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Time::Daytime => write!(f, "At daytime. How did you get here?"),
+            Time::Daily { timerange } => write!(f, "{timerange}"),
+            Time::Weekday { days, timerange } => {
+                write!(
+                    f,
+                    "on {} at {timerange}",
+                    days.iter()
+                        .map(|day| day.to_string())
+                        .collect::<Vec<String>>()
+                        .join(", ")
+                )
+            }
+            Time::Month { months, timerange } => {
+                write!(
+                    f,
+                    "in {} at {timerange}",
+                    months
+                        .iter()
+                        .map(|month| month.name())
+                        .collect::<Vec<&str>>()
+                        .join(", ")
+                )
+            }
+            Time::Date { date, timerange } => write!(f, "on {date} at {timerange}"),
+        }
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct TimeRange {
     start: NaiveTime,
@@ -142,6 +186,12 @@ impl TimeRange {
             )
             .unwrap(),
         }
+    }
+}
+
+impl Display for TimeRange {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}-{}", self.start, self.end)
     }
 }
 
