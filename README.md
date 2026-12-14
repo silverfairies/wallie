@@ -10,8 +10,7 @@ This wallpaper manager is created for people, who like their wallpaper change au
 
 ### Implementation caveats
 
-Not all declared here features are implemented. A GUI is not yet present, so even though Wallie is usable if you are fine with copying a lot of stuff, it is not expected to be used.
-
+Not all declared here features are implemented.
 Due to how every single person has their own wallpaper gallery, you would have to define tags and rules yourself. The goal of Wallie is to be able to streamline this process to be easy and not too long.
 
 ### How does it work?
@@ -60,6 +59,20 @@ or
 cp target/release/{wallie,wallie-daemon} $HOME/bin
 ```
 
+#### GUI
+Early iced GUI can be compiled so:
+```sh
+cargo build --release --package wallie-gui-iced
+```
+To install into $HOME/.cargo:
+```sh
+cp target/release/wallie-gui-iced $HOME/.cargo/bin
+```
+or
+```sh
+cp target/release/wallie-gui-iced $HOME/bin
+```
+
 ## Usage
 
 ### Daemon
@@ -83,7 +96,7 @@ wallie help
 ```
 
 ### GUI Interface
-<span style="color: gold">**Not yet implemented**</span>
+Early iced GUI is available as `wallie-gui-iced`. It is actively under development and is not yet properly optimized, so people with big wallpaper galleries can profit from `--no-thumbnails` to skip the generation of thumbnails.
 
 ## Roadmap/Planned Features
 
