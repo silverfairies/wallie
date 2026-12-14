@@ -1,5 +1,6 @@
 use std::{
     collections::HashMap,
+    env::args,
     path::{Path, PathBuf},
 };
 
@@ -15,17 +16,22 @@ use wallie_lib::{
     communicate::{Info, Message, send_message, send_message_await},
     dataset::{Database, Tag, Wallpaper},
     dprint,
+    rules::Rule,
 };
 
-use crate::thumbnail::{generate_img_handles, get_thumbnail};
+use crate::{
+    rule_editor::{RuleEditor, RuleEditorActions},
+    thumbnail::{generate_img_handles, get_thumbnail},
+};
 
+mod rule_editor;
 mod thumbnail;
 
 fn main() -> Result {
     run(Enviornment::update, Enviornment::view)
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 enum Interaction {
     #[allow(unused)]
     LoadDatabase,
@@ -41,27 +47,35 @@ enum Interaction {
     RemoveWallpaper(PathBuf),
     ChooseTag(PathBuf, String),
     AppendTag(PathBuf),
+    RuleEditor(RuleEditorActions),
 }
 
 struct Enviornment {
     current_info: Option<Info>,
     database: Database,
+    load_thumbnails: bool,
     picture_handles: HashMap<PathBuf, Handle>,
-    rule_editor_name: String,
     tag_editor_name: String,
     img_tag_choice: HashMap<PathBuf, Tag>,
+    rule_editor: RuleEditor,
 }
 
 impl Default for Enviornment {
     fn default() -> Self {
         let database = Database::load();
+        let load_thumbnails = !args().any(|arg| arg.as_str() == "--no-thumbnail");
         Self {
             current_info: None,
-            picture_handles: generate_img_handles(&database.wallpapers),
+            picture_handles: if load_thumbnails {
+                generate_img_handles(&database.wallpapers)
+            } else {
+                HashMap::new()
+            },
+            load_thumbnails,
             database,
-            rule_editor_name: String::new(),
             tag_editor_name: String::new(),
             img_tag_choice: HashMap::new(),
+            rule_editor: RuleEditor::default(),
         }
     }
 }
@@ -81,16 +95,17 @@ impl Enviornment {
             Interaction::RemoveWallpaper(path) => self.remove_wallpaper(path),
             Interaction::ChooseTag(path, tag) => self.choose_tag(path, tag),
             Interaction::AppendTag(path) => self.append_tag(path),
+            Interaction::RuleEditor(action) => self.rule_editor.update(action),
         }
     }
 
-    fn view<'frame>(&self) -> Column<'_, Interaction> {
+    fn view(&self) -> Column<'_, Interaction> {
         column![
             text!("{:?}", self.current_info),
             button("reload info").on_press(Interaction::UpdateInfo),
             button("next").on_press(Interaction::NextPicture),
             button("Save Database").on_press(Interaction::SaveDatabase),
-            self.rule(),
+            self.rule_editor.view(),
             scrollable(display_database(
                 &self.database,
                 &self.picture_handles,
@@ -98,10 +113,6 @@ impl Enviornment {
                 &self.img_tag_choice,
             )),
         ]
-    }
-
-    fn rule(&self) -> Column<'_, Interaction> {
-        column![text_input("Name", &self.rule_editor_name)]
     }
 
     fn next_picture(&mut self) {
@@ -158,8 +169,10 @@ impl Enviornment {
                 self.database
                     .wallpapers
                     .push(Wallpaper::new(img.clone(), Vec::new()));
-                self.picture_handles
-                    .insert(img.clone(), get_thumbnail(&img));
+                if self.load_thumbnails {
+                    self.picture_handles
+                        .insert(img.clone(), get_thumbnail(&img));
+                }
             }
         }
     }
@@ -233,6 +246,7 @@ fn display_database<'frame>(
     }
 
     column![
+        display_rules(&database.rules),
         row![text!("Tags: "), display_all_tags(&database.tags)],
         row![
             button("New Tag").on_press(Interaction::NewTag),
@@ -240,10 +254,37 @@ fn display_database<'frame>(
                 .on_input(Interaction::UpdateTagDialog)
                 .on_submit(Interaction::NewTag),
         ],
-        text!("Rules: {:?}", database.rules),
         button("Add wallpapers").on_press(Interaction::AddWallpapers),
         pictures,
     ]
+}
+
+fn display_rules<'frame>(rules: &'frame [Rule]) -> Column<'frame, Interaction> {
+    let mut result = Column::new().push(text("Rules:"));
+    for rule in rules {
+        result = result.push(display_rule(rule));
+    }
+    result
+}
+
+fn display_rule<'frame>(rule: &Rule) -> Row<'frame, Interaction> {
+    row![text!(
+        "{}: lvl: {}, weight: {},{} tags: {}, condition: {}",
+        rule.name,
+        rule.level,
+        rule.weight,
+        if rule.transparent {
+            " transparent,"
+        } else {
+            ""
+        },
+        rule.tags
+            .iter()
+            .map(|tag| tag.get_name())
+            .collect::<Vec<&str>>()
+            .join(", "),
+        rule.condition
+    )]
 }
 
 fn display_image<'frame>(
@@ -254,10 +295,11 @@ fn display_image<'frame>(
 ) -> Column<'frame, Interaction> {
     column![
         tooltip(
-            Container::new(
-                Image::new(picture_handles.get(img.get_path()).unwrap()).width(Length::Fill)
-            )
-            .width(Length::Fill),
+            if let Some(thumbnail) = picture_handles.get(img.get_path()) {
+                Container::new(Image::new(thumbnail).width(Length::Fill)).width(Length::Fill)
+            } else {
+                Container::new(text!("Not loaded!"))
+            },
             Container::new(text(format!("{:?}", img.get_path()))),
             tooltip::Position::Bottom
         ),

@@ -11,7 +11,7 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
-iced = { version = "0.14.0", features = ["image"] }
+iced = { version = "0.14.0", features = ["image-without-codecs"] }
 image = "0.25.10"
 native-dialog = "0.9.7"
 ron = "0.12.2"
