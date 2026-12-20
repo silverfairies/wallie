@@ -24,7 +24,7 @@ impl Rule {
         (self.tags.clone(), self.weight, self.level)
     }
 
-    pub fn new(
+    pub const fn new(
         name: String,
         weight: u32,
         level: u8,
@@ -134,7 +134,7 @@ impl Display for Time {
                     f,
                     "on {} at {timerange}",
                     days.iter()
-                        .map(|day| day.to_string())
+                        .map(ToString::to_string)
                         .collect::<Vec<String>>()
                         .join(", ")
                 )
@@ -145,7 +145,7 @@ impl Display for Time {
                     "in {} at {timerange}",
                     months
                         .iter()
-                        .map(|month| month.name())
+                        .map(Month::name)
                         .collect::<Vec<&str>>()
                         .join(", ")
                 )
@@ -155,7 +155,7 @@ impl Display for Time {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
 pub struct TimeRange {
     start: NaiveTime,
     end: NaiveTime,

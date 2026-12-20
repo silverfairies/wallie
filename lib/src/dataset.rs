@@ -20,14 +20,14 @@ pub struct Database {
 
 impl Database {
     #[allow(unused)]
-    pub fn from_directories(path: PathBuf) -> Result<Self, Error> {
+    pub fn from_directories(path: &Path) -> Result<Self, Error> {
         Err(Error::NotImplemented)
     }
 
     ///Returns the new wallpapers and distribution for them, but only if the active rules changed
     pub fn get_walls(
         &self,
-        current_rules: &Vec<Rule>,
+        current_rules: &[Rule],
     ) -> Option<(Vec<Wallpaper>, Vec<u32>, Vec<Rule>)> {
         eprintln!("Getting new wallpaperset");
         let mut changed = false;
@@ -57,7 +57,7 @@ impl Database {
             }
         }
         if changed {
-            let tags = self.evaluate_rules(&new_rules);
+            let tags = Self::evaluate_rules(&new_rules);
             let mut wallpapermap: HashMap<Wallpaper, (u32, u8)> = HashMap::new();
             for wallpaper in self.wallpapers.clone() {
                 for tag in &wallpaper.tags {
@@ -94,22 +94,12 @@ impl Database {
     #[must_use]
     pub fn load() -> Self {
         let xdg_dir = BaseDirectories::with_prefix("wallie");
-        if let Some(db_path) = xdg_dir.find_data_file("database.ron") {
-            if let Ok(db) = Self::load_failing(db_path) {
-                db
-            } else {
-                Self {
-                    ..Default::default()
-                }
-            }
-        } else {
-            Self {
-                ..Default::default()
-            }
-        }
+        xdg_dir
+            .find_data_file("database.ron")
+            .map_or_default(|db_path| Self::load_failing(&db_path).unwrap_or_default())
     }
 
-    fn load_failing(path: PathBuf) -> Result<Self, Error> {
+    fn load_failing(path: &Path) -> Result<Self, Error> {
         Ok(ron::from_str(read_to_string(path)?.as_str())?)
     }
 
@@ -123,7 +113,7 @@ impl Database {
         Ok(())
     }
 
-    fn evaluate_rules(&self, rules: &Vec<Rule>) -> HashMap<Tag, (u32, u8)> {
+    fn evaluate_rules(rules: &[Rule]) -> HashMap<Tag, (u32, u8)> {
         let mut min_level: u8 = 0;
         for rule in rules {
             if !rule.transparent && rule.level > min_level {
@@ -157,7 +147,7 @@ pub struct Tag {
 }
 
 impl Tag {
-    pub fn new(name: String) -> Self {
+    pub const fn new(name: String) -> Self {
         Self { name }
     }
 
@@ -199,6 +189,7 @@ impl Wallpaper {
 
     pub fn new(path: PathBuf, tags: Vec<Tag>) -> Self {
         Self {
+            #[allow(clippy::unwrap_used)]
             name: path.file_name().unwrap().to_str().unwrap().to_string(),
             path,
             tags,
@@ -206,7 +197,7 @@ impl Wallpaper {
         }
     }
 
-    pub fn new_with_name(name: String, path: PathBuf, tags: Vec<Tag>) -> Self {
+    pub const fn new_with_name(name: String, path: PathBuf, tags: Vec<Tag>) -> Self {
         Self {
             name,
             path,
