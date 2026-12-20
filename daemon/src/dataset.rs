@@ -39,7 +39,23 @@ impl WallLoader for Heap {
             }
             Ok(new_wallpaper.get_path().to_path_buf())
         } else {
-            self.reload()?;
+            if let Some((wallpapers, distr, current_rules)) =
+                self.database.get_walls(&self.current_rules)
+            {
+                eprintln!("reloaded!");
+                self.wallpapers = wallpapers;
+                self.current_rules = current_rules;
+                self.distribution = WeightedIndex::new(distr).ok();
+                dprint(format!(
+                    "Current state:\n{:#?}\n{:#?}",
+                    self.wallpapers, self.current_rules
+                ));
+            } else {
+                dprint(format!(
+                    "No reload happened! Current state:\n{:#?}\n{:#?}",
+                    self.wallpapers, self.current_rules
+                ));
+            }
             Ok(self
                 .wallpapers
                 .first()
@@ -50,22 +66,9 @@ impl WallLoader for Heap {
     }
 
     fn reload(&mut self) -> Result<(), Error> {
-        if let Some((wallpapers, distr, current_rules)) =
-            self.database.get_walls(&self.current_rules)
-        {
-            eprintln!("reloaded!");
-            self.wallpapers = wallpapers;
-            self.current_rules = current_rules;
-            self.distribution = WeightedIndex::new(distr).ok();
-            dprint(format!(
-                "Current state:\n{:#?}\n{:#?}",
-                self.wallpapers, self.current_rules
-            ));
-        } else {
-            dprint(format!(
-                "No reload happened! Current state:\n{:#?}\n{:#?}",
-                self.wallpapers, self.current_rules
-            ));
+        let database = Database::load();
+        if !database.wallpapers.is_empty() {
+            self.database = database;
         }
         Ok(())
     }
@@ -77,12 +80,10 @@ impl WallLoader for Heap {
 
 impl Heap {
     pub fn generate(database: Database) -> Self {
-        let mut out = Self {
+        Self {
             database,
             ..Default::default()
-        };
-        let _ = out.reload();
-        out
+        }
     }
 }
 
