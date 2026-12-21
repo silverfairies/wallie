@@ -21,9 +21,8 @@ pub enum Renderer {
     Cosmic, //TODO: something like `sed -i "s|source: Path(\"[^\"]*\"|source: Path(\"/home/argentum/Pictures/Wallpapers/wallpaper.png\"|" ~/.config/cosmic/com.system76.CosmicBackground/v1/all` but in Rust. Maybe use serde ron? Once the support for multiple outputs is added to wallie, use `output.[$name]` instead of `all` and requiering same-on-all set to true.
     ///Interface to KDE Plasma's background manager
     Plasma,
-    ///A not yet implemented interface to feh
-    #[allow(unused)]
-    Feh, //TODO: similar to swaybg, something like `feh --bg-scale {img}`
+    ///An interface to feh. Acts as the default for X (When DISPLAY present, but not WAYLAND_DISPLAY)
+    Feh,
     ///A not yet implemented interface to wmsetbg of WindowMaker
     #[allow(unused)]
     WindowMaker, //TODO: `wmsetbg {img}`
@@ -41,6 +40,7 @@ impl Renderer {
             Renderer::Swaybg => String::from_str("swaybg").unwrap(),
             Renderer::Cosmic => String::from_str("COSMIC").unwrap(),
             Renderer::Plasma => String::from_str("KDE Plasma").unwrap(),
+            Renderer::Feh => String::from_str("feh").unwrap(),
             _ => String::from_str("something is not right").unwrap(),
         }
     }
@@ -55,6 +55,8 @@ impl Renderer {
                 Renderer::Awww
             } else if env::var("XDG_SESSION_DESKTOP").is_ok_and(|var| var == "KDE") {
                 Renderer::Plasma
+            } else if env::var("DISPLAY").is_ok() && env::var("WAYLAND_DISPLAY").is_err() {
+                Renderer::Feh
             } else {
                 Renderer::Swaybg
             }
@@ -89,7 +91,14 @@ impl Renderer {
                 "plasma-apply-wallpaperimage",
                 vec![picture.to_str().unwrap()],
             ),
-            Renderer::Cosmic | Renderer::Feh | Renderer::WindowMaker | Renderer::IceWM => todo!(),
+            Renderer::Feh => {
+                spawn_detached(
+                    "feh",
+                    vec!["--bg-fill", "--no-fehbg", picture.to_str().unwrap()],
+                )?;
+                Ok(process::ExitStatus::default())
+            }
+            Renderer::Cosmic | Renderer::WindowMaker | Renderer::IceWM => todo!(),
             Renderer::Other(path, args) => Command::new(path.to_str().unwrap())
                 .args(
                     [
@@ -137,7 +146,14 @@ impl Renderer {
                 }
                 Ok(process::ExitStatus::default())
             }
-            Renderer::Cosmic | Renderer::Feh | Renderer::WindowMaker | Renderer::IceWM => todo!(),
+            Renderer::Feh => {
+                spawn_detached(
+                    "feh",
+                    vec!["--bg-fill", "--no-fehbg", picture.to_str().unwrap()],
+                )?;
+                Ok(process::ExitStatus::default())
+            }
+            Renderer::Cosmic | Renderer::WindowMaker | Renderer::IceWM => todo!(),
             Renderer::Plasma => {
                 eprintln!(
                     "No need to initialize KDE Plasma. If it isn't started at this point, then I don't know."

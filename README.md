@@ -87,7 +87,8 @@ Can be specified with the -r flag
 - awww
 - swaybg
 - plasma
-- auto (Defaults to auto, which itself defaults to swaybg if can not determine the current wallpaper renderer.)
+- feh
+- auto (Defaults to auto, which itself defaults to feh on X or swaybg if can not determine the current wallpaper renderer.)
 
 ### CLI Interface
 Help for `wallie` is available:
@@ -111,7 +112,7 @@ Early iced GUI is available as `wallie-gui-iced`. It is actively under developme
 - Whatever KDE-Plasma does ✔
 - COSMIC
 - WindowMaker
-- feh
+- feh ✔
 - <span style="color: cornflowerblue">This list can be extended! Requests in issues or PRs are welcome</span>
 
 ## Contributing

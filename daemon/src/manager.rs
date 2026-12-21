@@ -1,6 +1,6 @@
 use rand::rngs::SmallRng;
 use sysinfo::{ProcessRefreshKind, RefreshKind, System};
-use wallie_lib::{communicate::Info, dataset::Database};
+use wallie_lib::{communicate::Info, dataset::Database, dprint};
 
 use crate::{
     dataset::{Heap, Simple, WallLoader},
@@ -68,6 +68,7 @@ impl Manager {
         self.renderer = self.renderer.clone().auto(&mut self.process_list);
         eprintln!("Renderer: {}", self.renderer.name());
         let picture = &self.mode.next(&mut self.generator)?;
+        dprint(format!("Initializing the renderer..."));
         let _ = self.renderer.spawn(picture, &mut self.process_list)?;
         Ok(())
     }
@@ -100,6 +101,7 @@ impl Manager {
                 "awww" => Renderer::Awww,
                 "swaybg" => Renderer::Swaybg,
                 "plasma" => Renderer::Plasma,
+                "feh" => Renderer::Feh,
                 "auto" => Renderer::Auto,
                 renderer => {
                     eprintln!("Invalid renderer: {}", renderer);
