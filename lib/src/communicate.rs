@@ -10,16 +10,27 @@ use serde::{Deserialize, Serialize};
 use crate::Error;
 
 ///Communication protocol for all the different processes.
+#[non_exhaustive]
 #[derive(Debug, Serialize, Deserialize)]
 pub enum Message {
+    ///Kill the daemon
     Kill,
+    ///Tell the daemon to preemptively switch picture
     Next,
+    ///Tell the daemon to reparse database
     Reload,
+    ///Reqest information about the current state of the daemon. This should be called only with `send_message_await()`.
     InfoRequest,
+    ///Answer from the daemon to `Message::InfoRequest`. Should not be sent by anything besides the daemon.
     InfoAnswer(Info),
+    ///Pause or resume the wallpaper change timer. `true` for resume, `false` for pause.
     SetControlFlow(bool),
+    ///Toggle the wallpaper change timer.
     ToggleControlFlow,
+    ///Load specific image. The image does not need to be in the database.
     LoadImg(PathBuf),
+    ///Daemon returns this on most requests sent with `send_message_await()`, except for `Message::InfoRequest`. Contains the sent message.
+    ///Should not be sent by clients and will be ignored by the daemon.
     Confirmation(Box<Self>),
 }
 
