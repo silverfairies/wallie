@@ -27,6 +27,24 @@ pub struct Heap {
 impl WallLoader for Heap {
     fn next(&mut self, generator: &mut SmallRng) -> Result<PathBuf, Error> {
         dprint("Fetching a new wallpaper".to_string());
+        if let Some((wallpapers, distr, current_rules)) = self.database.get_walls(
+            &self.current_rules,
+            &self.marks.iter().cloned().collect::<Vec<String>>(),
+        ) {
+            eprintln!("reloaded!");
+            self.wallpapers = wallpapers;
+            self.current_rules = current_rules;
+            self.distribution = WeightedIndex::new(distr).ok();
+            dprint(format!(
+                "Current state:\n{:#?}\n{:#?}",
+                self.wallpapers, self.current_rules
+            ));
+        } else {
+            dprint(format!(
+                "No reload happened! Current state:\n{:#?}\n{:#?}",
+                self.wallpapers, self.current_rules
+            ));
+        }
         if let Some(distribution) = self.distribution.to_owned() {
             let mut new_wallpaper = self.wallpapers[distribution.sample(generator)].to_owned();
             for _ in 0..24 {
@@ -42,24 +60,6 @@ impl WallLoader for Heap {
             }
             Ok(new_wallpaper.get_path().to_path_buf())
         } else {
-            if let Some((wallpapers, distr, current_rules)) = self.database.get_walls(
-                &self.current_rules,
-                &self.marks.iter().cloned().collect::<Vec<String>>(),
-            ) {
-                eprintln!("reloaded!");
-                self.wallpapers = wallpapers;
-                self.current_rules = current_rules;
-                self.distribution = WeightedIndex::new(distr).ok();
-                dprint(format!(
-                    "Current state:\n{:#?}\n{:#?}",
-                    self.wallpapers, self.current_rules
-                ));
-            } else {
-                dprint(format!(
-                    "No reload happened! Current state:\n{:#?}\n{:#?}",
-                    self.wallpapers, self.current_rules
-                ));
-            }
             Ok(self
                 .wallpapers
                 .first()
