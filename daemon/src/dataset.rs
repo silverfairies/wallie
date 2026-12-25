@@ -1,4 +1,5 @@
 use std::{
+    collections::HashSet,
     io::{self, ErrorKind},
     path::PathBuf,
 };
@@ -20,6 +21,7 @@ pub struct Heap {
     distribution: Option<WeightedIndex<u32>>,
     database: Database,
     current_rules: Vec<Rule>,
+    marks: HashSet<String>,
 }
 
 impl WallLoader for Heap {
@@ -40,9 +42,10 @@ impl WallLoader for Heap {
             }
             Ok(new_wallpaper.get_path().to_path_buf())
         } else {
-            if let Some((wallpapers, distr, current_rules)) =
-                self.database.get_walls(&self.current_rules)
-            {
+            if let Some((wallpapers, distr, current_rules)) = self.database.get_walls(
+                &self.current_rules,
+                &self.marks.iter().cloned().collect::<Vec<String>>(),
+            ) {
                 eprintln!("reloaded!");
                 self.wallpapers = wallpapers;
                 self.current_rules = current_rules;
@@ -70,7 +73,7 @@ impl WallLoader for Heap {
     }
 
     fn reload(&mut self) -> Result<(), Error> {
-        let database = Database::load();
+        let database = Database::load()?;
         if !database.wallpapers.is_empty() {
             self.database = database;
         }
@@ -79,6 +82,29 @@ impl WallLoader for Heap {
 
     fn reload_static(&mut self) -> Result<(), Error> {
         self.reload()
+    }
+
+    fn set_mark(&mut self, mark: String) -> Result<(), Error> {
+        if self.database.marks.contains(&mark) {
+            self.marks.insert(mark);
+            Ok(())
+        } else {
+            Err(Error::Io(io::Error::new(
+                ErrorKind::NotFound,
+                format!("Not a mark contained in the database: {mark}"),
+            )))
+        }
+    }
+
+    fn unset_mark(&mut self, mark: String) -> Result<(), Error> {
+        if self.marks.remove(&mark) {
+            Ok(())
+        } else {
+            Err(Error::Io(io::Error::new(
+                ErrorKind::NotFound,
+                format!("Not a currently applied mark: {mark}"),
+            )))
+        }
     }
 }
 
@@ -99,6 +125,7 @@ impl Default for Heap {
             distribution: None,
             database: Database::default(),
             current_rules: Vec::new(),
+            marks: HashSet::new(),
         }
     }
 }
@@ -110,6 +137,8 @@ pub trait WallLoader {
     fn reload(&mut self) -> Result<(), Error>;
     ///No clue what this one means
     fn reload_static(&mut self) -> Result<(), Error>;
+    fn set_mark(&mut self, mark: String) -> Result<(), Error>;
+    fn unset_mark(&mut self, mark: String) -> Result<(), Error>;
 }
 
 pub struct Simple {
@@ -146,6 +175,13 @@ impl WallLoader for Simple {
     }
 
     fn reload_static(&mut self) -> Result<(), Error> {
+        Ok(())
+    }
+
+    fn set_mark(&mut self, _mark: String) -> Result<(), Error> {
+        Ok(())
+    }
+    fn unset_mark(&mut self, _mark: String) -> Result<(), Error> {
         Ok(())
     }
 }

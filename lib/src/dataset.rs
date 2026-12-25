@@ -1,8 +1,8 @@
 use std::{
     collections::HashMap,
     fmt::{self, Display},
-    fs::{File, read_to_string},
-    io::Write,
+    fs::File,
+    io::{BufRead, BufReader, Write},
     path::{Path, PathBuf},
 };
 
@@ -16,6 +16,7 @@ pub struct Database {
     pub tags: Vec<Tag>,
     pub wallpapers: Vec<Wallpaper>,
     pub rules: Vec<Rule>,
+    pub marks: Vec<String>,
 }
 
 impl Database {
@@ -28,6 +29,7 @@ impl Database {
     pub fn get_walls(
         &self,
         current_rules: &[Rule],
+        applied_marks: &[String],
     ) -> Option<(Vec<Wallpaper>, Vec<u32>, Vec<Rule>)> {
         eprintln!("Getting new wallpaperset");
         let mut changed = false;
@@ -35,7 +37,7 @@ impl Database {
             .rules
             .iter()
             .filter_map(|rule| {
-                if rule.is_true() {
+                if rule.is_true(applied_marks) {
                     Some(rule.to_owned())
                 } else {
                     None
@@ -92,15 +94,27 @@ impl Database {
 
     ///Load Database. If no database is found, returns an empty one.
     #[must_use]
-    pub fn load() -> Self {
+    pub fn load() -> Result<Self, Error> {
         let xdg_dir = BaseDirectories::with_prefix("wallie");
-        xdg_dir
-            .find_data_file("database.ron")
-            .map_or_default(|db_path| Self::load_failing(&db_path).unwrap_or_default())
+        xdg_dir.find_data_file("database.ron").map_or_else(
+            || Ok(Self::default()),
+            |db_path| Self::load_failing(&db_path),
+        )
     }
 
+    const DB_VER: &str = "v1";
+
     fn load_failing(path: &Path) -> Result<Self, Error> {
-        Ok(ron::from_str(read_to_string(path)?.as_str())?)
+        let mut serdb = BufReader::new(File::open(path)?);
+        let mut ver = String::new();
+        serdb.read_line(&mut ver)?;
+        if ver.trim() != Self::DB_VER {
+            Err(Error::Other(format!(
+                "Not expected version for the database file: {ver}\nCheck the documentation on information how to migrate."
+            )))
+        } else {
+            Ok(ron::de::from_reader(serdb)?)
+        }
     }
 
     pub fn save(&self) -> Result<(), Error> {
@@ -108,7 +122,12 @@ impl Database {
         let db_path = xdg_dir.place_data_file("database.ron")?;
         let mut db_file = File::create(db_path)?;
         db_file.write_all(
-            ron::ser::to_string_pretty(self, ron::ser::PrettyConfig::default())?.as_bytes(),
+            format!(
+                "{}\n{}",
+                Self::DB_VER,
+                ron::ser::to_string_pretty(self, ron::ser::PrettyConfig::default())?
+            )
+            .as_bytes(),
         )?;
         Ok(())
     }

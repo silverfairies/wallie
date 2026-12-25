@@ -118,7 +118,7 @@ impl Manager {
             ))?)
         } else {
             eprintln!("Heap");
-            Box::new(Heap::generate(Database::load()))
+            Box::new(Heap::generate(Database::load()?))
         };
         Ok((mode, timing, renderer))
     }
@@ -226,6 +226,14 @@ impl Manager {
         } else {
             self.last_change.resume()
         }
+    }
+
+    pub fn set_mark(&mut self, mark: String) {
+        _ = self.mode.set_mark(mark);
+    }
+
+    pub fn unset_mark(&mut self, mark: String) {
+        _ = self.mode.unset_mark(mark);
     }
 }
 

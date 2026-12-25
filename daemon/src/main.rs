@@ -98,6 +98,8 @@ fn main() -> Result<(), Error> {
                         }
                         Message::ToggleControlFlow => manager.toggle(),
                         Message::LoadImg(img) => manager.set_img(img.as_path())?,
+                        Message::SetMark(mark) => manager.set_mark(mark),
+                        Message::UnsetMark(mark) => manager.unset_mark(mark),
                         _ => manager.next_picture(false)?,
                     }
                 } else {

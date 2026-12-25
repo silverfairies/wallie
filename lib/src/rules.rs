@@ -16,8 +16,8 @@ pub struct Rule {
 }
 
 impl Rule {
-    pub fn is_true(&self) -> bool {
-        self.condition.is_true()
+    pub fn is_true(&self, applied_marks: &[String]) -> bool {
+        self.condition.is_true(applied_marks)
     }
 
     pub fn load(&self) -> (Vec<Tag>, u32, u8) {
@@ -48,15 +48,17 @@ pub enum Condition {
     Never,
     Always,
     Time(Time),
+    Mark(String),
     Script(ConditionScript),
 }
 
 impl Condition {
-    fn is_true(&self) -> bool {
+    fn is_true(&self, applied_marks: &[String]) -> bool {
         match self {
             Condition::Never => false,
             Condition::Always => true,
             Condition::Time(time) => time.is_true(),
+            Condition::Mark(mark) => applied_marks.contains(mark),
             Condition::Script(_script) => {
                 eprintln!("Not implemented!");
                 false
@@ -71,6 +73,7 @@ impl Display for Condition {
             Condition::Never => write!(f, "Never"),
             Condition::Always => write!(f, "Always"),
             Condition::Time(time) => write!(f, "{time}"),
+            Condition::Mark(mark) => write!(f, "{mark}"),
             Condition::Script(_) => write!(f, "Script"),
         }
     }

@@ -29,6 +29,10 @@ pub enum Message {
     ToggleControlFlow,
     ///Load specific image. The image does not need to be in the database.
     LoadImg(PathBuf),
+    ///Sets a mark.
+    SetMark(String),
+    ///Unsets a mark.
+    UnsetMark(String),
     ///Daemon returns this on most requests sent with `send_message_await()`, except for `Message::InfoRequest`. Contains the sent message.
     ///Should not be sent by clients and will be ignored by the daemon.
     Confirmation(Box<Self>),
