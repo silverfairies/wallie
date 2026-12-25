@@ -30,7 +30,7 @@ Commands:
         Kill the daemon
 
     reload
-        Reparses the wallpaper directory
+        Reparses the wallpaper directory or database
 
     info [options]
         Get curent wallpaper information
@@ -50,8 +50,17 @@ Commands:
             -e, --exact
                 Specify timings in nanoseconds instead of whole seconds
 
-    img path
+    img [path]
         Force specific wallpaper
+
+    mark set [mark]
+    mark unset [mark]
+        Set or unset a mark.
+
+    pause
+    resume
+    toggle
+        Affects the wallpaper change timer flow
 ");
 
 fn main() {
