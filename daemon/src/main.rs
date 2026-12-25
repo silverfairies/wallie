@@ -1,5 +1,5 @@
 use std::{
-    io::{self, BufReader, Error, Read, Write},
+    io::{self, BufReader, Read, Write},
     thread::sleep,
     time::{Duration, Instant},
 };
@@ -8,10 +8,13 @@ use constcat::concat;
 use interprocess::local_socket::{
     GenericNamespaced, ListenerNonblockingMode, ListenerOptions, ToNsName, traits::Listener,
 };
+use wallie_lib::{
+    Error,
+    communicate::{Message, serialise},
+};
 
 mod manager;
 use manager::Manager;
-use wallie_lib::communicate::{Message, serialise};
 
 mod dataset;
 
@@ -58,7 +61,7 @@ fn main() -> Result<(), Error> {
                occupied. Please check if {printname} is in use by another \
                process and try again."
                 );
-                return Err(e);
+                return Err(Error::Io(e));
             }
             x => x?,
         };

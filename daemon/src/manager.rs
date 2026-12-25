@@ -1,6 +1,6 @@
 use rand::rngs::SmallRng;
 use sysinfo::{ProcessRefreshKind, RefreshKind, System};
-use wallie_lib::{communicate::Info, dataset::Database, dprint};
+use wallie_lib::{Error, communicate::Info, dataset::Database, dprint};
 
 use crate::{
     dataset::{Heap, Simple, WallLoader},
@@ -9,7 +9,7 @@ use crate::{
 
 use std::{
     env::args,
-    io::{Error, ErrorKind},
+    io::{self, ErrorKind},
     ops::Sub,
     path::{Path, PathBuf},
     str::FromStr,
@@ -150,10 +150,10 @@ impl Manager {
 
     pub fn set_img(&mut self, new_wallpaper: &Path) -> Result<(), Error> {
         if !new_wallpaper.is_file() {
-            Err(Error::new(
+            Err(Error::Io(io::Error::new(
                 ErrorKind::NotFound,
                 format!("{new_wallpaper:?}"),
-            ))
+            )))
         } else {
             let exit = self.renderer.change(&new_wallpaper, &mut self.process_list);
             if let Err(e) = exit {

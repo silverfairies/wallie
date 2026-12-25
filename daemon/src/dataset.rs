@@ -1,5 +1,5 @@
 use std::{
-    io::{Error, ErrorKind},
+    io::{self, ErrorKind},
     path::PathBuf,
 };
 
@@ -8,6 +8,7 @@ use rand::{
     rngs::SmallRng,
 };
 use wallie_lib::{
+    Error,
     dataset::{Database, Wallpaper},
     dprint,
     rules::Rule,
@@ -59,7 +60,10 @@ impl WallLoader for Heap {
             Ok(self
                 .wallpapers
                 .first()
-                .ok_or(Error::new(ErrorKind::NotFound, "No valid picture found."))?
+                .ok_or(io::Error::new(
+                    ErrorKind::NotFound,
+                    "No valid picture found.",
+                ))?
                 .get_path()
                 .to_path_buf())
         }
