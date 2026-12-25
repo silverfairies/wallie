@@ -11,9 +11,9 @@ use wallie_lib::{
     communicate::{Message, send_message, send_message_await},
 };
 
-const COMMANDS: [&str; 13] = [
+const COMMANDS: [&str; 14] = [
     "next", "kill", "reload", "info", "img", "help", "pause", "resume", "toggle", "help", "-h",
-    "--help", "img",
+    "--help", "img", "mark",
 ];
 const HELP: &str = concat!(env!("CARGO_PKG_NAME"), " v", env!("CARGO_PKG_VERSION"), "
 
@@ -63,6 +63,7 @@ fn main() {
             "info" => info(arg).unwrap(),
             "help" | "-h" | "--help" => println!("{HELP}"),
             "img" => set_image(arg).unwrap(),
+            "mark" => mark(arg).unwrap(),
             _ => send_message(convert_str_msg(entry.trim()).unwrap()).unwrap(),
         }
         unproper = false;
@@ -87,6 +88,21 @@ fn set_image<I: Iterator<Item = String>>(mut arguments: I) -> Result<(), Error> 
         )));
     }
     send_message(Message::LoadImg(path))
+}
+
+fn mark<I: Iterator<Item = String>>(mut arguments: I) -> Result<(), Error> {
+    match arguments.next().unwrap_or_default().as_str() {
+        "set" => send_message(Message::SetMark(
+            arguments.next().unwrap_or_default().trim().to_string(),
+        )),
+        "unset" => send_message(Message::UnsetMark(
+            arguments.next().unwrap_or_default().trim().to_string(),
+        )),
+        arg => Err(Error::Io(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("Invalid argument: {arg}"),
+        ))),
+    }
 }
 
 fn info<I: Iterator<Item = String>>(arguments: I) -> Result<(), Error> {
