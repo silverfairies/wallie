@@ -113,6 +113,7 @@ Early iced GUI is available as `wallie-gui-iced`. It is actively under developme
 - COSMIC
 - WindowMaker
 - feh ✔
+- XDG Desktop Portal Wallpaper (for GNOME, Deepin, KDE Plasma, Phosh and Cinnamon)
 - <span style="color: cornflowerblue">This list can be extended! Requests in issues or PRs are welcome</span>
 
 ## Contributing
