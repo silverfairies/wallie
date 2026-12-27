@@ -125,4 +125,6 @@ No Generative AI/LLM was, is being and will ever be used in this project. Any pu
 
 ## License
 
-[MIT](https://choosealicense.com/licenses/mit/)
+All parts of this Software are licensed under the conditions of the [GNU General Public License v3 or later](https://www.gnu.org/licenses/gpl-3.0.html) as described in [COPYING](./COPYING).
+
+Althrough the GNU GPLv3 or later itself is under the copyright of the Free Software Foundation, the copyright to the Software and the singular files is held by the holders as stated at the top of the applicable files.
