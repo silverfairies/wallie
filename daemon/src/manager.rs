@@ -12,11 +12,16 @@ You should have received a copy of the GNU General Public License along with Wal
 
 use rand::rngs::SmallRng;
 use sysinfo::{ProcessRefreshKind, RefreshKind, System};
-use wallie_lib::{Error, communicate::Info, dataset::Database, dprint};
+use wallie_lib::{
+    Error,
+    communicate::Info,
+    dataset::Database,
+    renderer::{self, Renderer},
+};
 
 use crate::{
     dataset::{Heap, Simple, WallLoader},
-    renderers::Renderer,
+    //renderers::Renderer,
 };
 
 use std::{
@@ -34,7 +39,7 @@ pub struct Manager {
     current_wallpaper: Option<PathBuf>,
     mode: Box<dyn WallLoader>,
     sleep: Duration,
-    renderer: Renderer,
+    renderer: Box<dyn Renderer>,
     process_list: System,
 }
 
@@ -66,7 +71,7 @@ impl Manager {
     pub fn new_from_args() -> Result<Self, Error> {
         eprintln!("Constructs a new manager");
         let (mode, sleep, renderer) = Self::parse_arguments()?;
-        eprintln!("Renderer: {}", renderer.clone().name());
+        eprintln!("Renderer: {}", renderer);
         Ok(Self {
             mode,
             sleep,
@@ -76,16 +81,14 @@ impl Manager {
     }
 
     pub fn run(&mut self) -> Result<(), Error> {
-        eprintln!("Manager initialization");
-        self.renderer = self.renderer.clone().auto(&mut self.process_list);
-        eprintln!("Renderer: {}", self.renderer.name());
         let picture = &self.mode.next(&mut self.generator)?;
-        dprint(format!("Initializing the renderer..."));
-        let _ = self.renderer.spawn(picture, &mut self.process_list)?;
+        eprintln!("Manager initialization");
+        self.renderer.initialize(&picture, &mut self.process_list)?;
+        eprintln!("Renderer: {}", self.renderer);
         Ok(())
     }
 
-    fn parse_arguments() -> Result<(Box<dyn WallLoader>, Duration, Renderer), Error> {
+    fn parse_arguments() -> Result<(Box<dyn WallLoader>, Duration, Box<dyn Renderer>), Error> {
         let arguments = args().collect::<Vec<String>>();
         let timing = if arguments.contains(&"-d".to_string()) {
             Duration::from_secs(
@@ -102,7 +105,7 @@ impl Manager {
         } else {
             Duration::from_secs(300)
         };
-        let renderer = if arguments.contains(&"-r".to_string()) {
+        let renderer: Box<dyn Renderer> = if arguments.contains(&"-r".to_string()) {
             match arguments[arguments
                 .iter()
                 .position(|entry| entry == &"-r".to_string())
@@ -110,18 +113,18 @@ impl Manager {
                 + 1]
             .as_str()
             {
-                "awww" => Renderer::Awww,
-                "swaybg" => Renderer::Swaybg,
-                "plasma" => Renderer::Plasma,
-                "feh" => Renderer::Feh,
-                "auto" => Renderer::Auto,
+                "awww" => Box::new(renderer::Awww),
+                "swaybg" => Box::new(renderer::Swaybg::new()),
+                "plasma" => Box::new(renderer::Plasma),
+                "feh" => Box::new(renderer::Feh),
+                "auto" => Box::new(renderer::Auto::new()),
                 renderer => {
                     eprintln!("Invalid renderer: {}", renderer);
-                    Renderer::Auto
+                    Box::new(renderer::Auto::new())
                 }
             }
         } else {
-            Renderer::Auto
+            Box::new(renderer::Auto::new())
         };
 
         let mode: Box<dyn WallLoader> = if arguments.contains(&"--simple".to_string()) {
@@ -136,27 +139,13 @@ impl Manager {
     }
 
     fn next(&mut self) -> Result<(), Error> {
-        self.mode.reload_static()?;
-        let new_wallpaper = self.mode.next(&mut self.generator)?;
-        let exit = self.renderer.change(&new_wallpaper, &mut self.process_list);
-        if let Err(e) = exit {
-            eprintln!(
-                "Some error while changing background happened: {}\nExpected wallpaper: {:#?}",
-                e, new_wallpaper
-            );
-        } else if let Ok(e) = exit {
-            if !e.success() {
-                eprintln!(
-                    "Some error while changing background happened: {:#?}",
-                    e.code()
-                );
-            } else {
-                self.current_wallpaper = Some(new_wallpaper);
-            }
-        }
         if let State::Playing(_) = self.last_change {
             self.last_change = State::Playing(Instant::now());
         }
+        self.mode.reload_static()?;
+        let new_wallpaper = self.mode.next(&mut self.generator)?;
+        self.set_img(&new_wallpaper)?;
+        self.current_wallpaper = Some(new_wallpaper);
         Ok(())
     }
 
@@ -167,21 +156,14 @@ impl Manager {
                 format!("{new_wallpaper:?}"),
             )))
         } else {
-            let exit = self.renderer.change(&new_wallpaper, &mut self.process_list);
+            let exit = self.renderer.change(&new_wallpaper);
             if let Err(e) = exit {
                 eprintln!(
                     "Some error while changing background happened: {}\nExpected wallpaper: {:#?}",
                     e, new_wallpaper
                 );
-            } else if let Ok(e) = exit {
-                if !e.success() {
-                    eprintln!(
-                        "Some error while changing background happened: {:#?}",
-                        e.code()
-                    );
-                } else {
-                    self.current_wallpaper = Some(new_wallpaper.to_path_buf());
-                }
+            } else {
+                self.current_wallpaper = Some(new_wallpaper.to_path_buf());
             }
             if let State::Playing(_) = self.last_change {
                 self.last_change = State::Playing(Instant::now());
@@ -257,7 +239,7 @@ impl Default for Manager {
             current_wallpaper: None,
             mode: Box::new(Heap::default()),
             sleep: Duration::from_secs(300),
-            renderer: Renderer::Auto,
+            renderer: Box::new(renderer::Auto(None)),
             process_list: System::new_with_specifics(
                 RefreshKind::nothing().with_processes(ProcessRefreshKind::nothing()),
             ),

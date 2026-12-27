@@ -30,7 +30,7 @@ use manager::Manager;
 
 mod dataset;
 
-mod renderers;
+//mod renderers;
 
 const HELP: &str = concat!(env!("CARGO_PKG_NAME"), " v", env!("CARGO_PKG_VERSION"), "
 
@@ -51,14 +51,6 @@ Options:
 ");
 
 fn main() -> Result<(), Error> {
-    /*eprintln!(
-        "{:#?}",
-        ron::de::from_str::<Database>(
-            read_to_string(home_dir().unwrap().join(".config/wallie/database.ron"))
-                .unwrap()
-                .as_str()
-        )
-    );*/
     let get_manager = Manager::new_from_args();
     if let Ok(mut manager) = get_manager {
         manager.run()?;

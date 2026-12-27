@@ -20,6 +20,7 @@ use thiserror::Error;
 
 pub mod communicate;
 pub mod dataset;
+pub mod renderer;
 pub mod rules;
 
 #[doc(hidden)]
@@ -29,6 +30,7 @@ pub fn dprint(print: String) {
     eprintln!("{}", print);
 }
 
+#[allow(dead_code)]
 #[doc(hidden)]
 #[cfg(not(debug_assertions))]
 #[inline]

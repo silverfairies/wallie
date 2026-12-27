@@ -21,3 +21,4 @@ ron = "0.12.2"
 serde = { version = "1.0.229", features = ["derive"] }
 thiserror = "2.0.21"
 xdg = "3.0.0"
+sysinfo = { version = "0.39.6", default-features = false, features = ["system"] }
