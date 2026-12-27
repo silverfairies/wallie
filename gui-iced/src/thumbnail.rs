@@ -83,14 +83,14 @@ pub fn generate_img_handles(imgs: &[Wallpaper]) -> HashMap<PathBuf, Handle> {
 }
 
 pub fn get_thumbnail(img: &Path) -> Handle {
-    //This is a sollution to the memory problem, but it takes up to 30s untill the first frame. I
+    //This is a solution to the memory problem, but it takes up to 30s until the first frame. I
     //will attempt doing async to load them in the background.
     dprint(format!("Generating a handle for: {img:?}"));
     let thumbnail = image::open(img).unwrap().thumbnail(256, 256).to_rgba8();
     let (width, height) = thumbnail.dimensions();
     dprint(format!("Done generating a handle for: {img:?}"));
     Handle::from_rgba(width, height, thumbnail.into_raw())
-    /*Handle::from_path(img)*/ //These both approaches create a weird hog on the merrory eating up to
+    /*Handle::from_path(img)*/ //These both approaches create a weird hog on the memory eating up to
     //9GB of RAM. No RAM monitoring programs report this properly.
     /*Handle::from_bytes(fs::read(img).unwrap())*/ //Also, this approach has 4 times as much of
     //*reported* RAM usage

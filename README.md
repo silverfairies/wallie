@@ -1,12 +1,12 @@
 # Wallie
 
-A (planned to be) powerful wallpaper manager for the Unix Desktop. It does not render wallpapers by itself, but allows to manage automaticly switching wallpapers based on different rules and events.
+A (planned to be) powerful wallpaper manager for the Unix Desktop. It does not render wallpapers by itself, but allows to manage automatically switching wallpapers based on different rules and events.
 
-<span style="color: gold">**IMPORTANT:**</span> Wallie is tested to work only on Linux (tested on Void Linux) and FreeBSD. It is not tested on any other \*nix systems, but may work and any test information is welcome. I will never try to port it for Windows, due to how different the systems work, althrough it may become compatible "accidentaly", and contributions are welcome.
+<span style="color: gold">**IMPORTANT:**</span> Wallie is tested to work only on Linux (tested on Void Linux) and FreeBSD. It is not tested on any other \*nix systems, but may work and any test information is welcome. I will never try to port it for Windows, due to how different the systems work, although it may become compatible "accidentally", and contributions are welcome.
 
 ## The Idea
 
-This wallpaper manager is created for people, who like their wallpaper change automaticaly, but are often annoyed by a white wallpaper at night. **Wallie** will use tags and rules for the pictures to be displayed at the correct time, as well as much more, like based on system state, started applications, time of year or weather.
+This wallpaper manager is created for people, who like their wallpaper change automatically, but are often annoyed by a white wallpaper at night. **Wallie** will use tags and rules for the pictures to be displayed at the correct time, as well as much more, like based on system state, started applications, time of year or weather.
 
 ### Implementation caveats
 
@@ -24,15 +24,15 @@ There are four important parts:
 
 #### Wallpapers
 
-Wallpapers can be sourced from one directory. Technicaly, any files can be used, but wallpaper managers may have problems with showing them. <span style="color: gold">**IMPORTANT:**</span> Wallie does not yet check for the renderer's suported filetypes.
+Wallpapers can be sourced from one directory. Technically, any files can be used, but wallpaper managers may have problems with showing them. <span style="color: gold">**IMPORTANT:**</span> Wallie does not yet check for the renderer's suported filetypes.
 
 #### Tags
 
-Each wallpaper needs to get assigned one or more tag to be found. E. g. "dark", "anime", "christmas".
+Each wallpaper needs to get assigned one or more tags to be found. E. g. "dark", "anime", "christmas".
 
 #### Rules
 
-Rules are the central feature of Wallie. Each rule has a condition, that could be time of day, month, running apps, some system state, a script or any other thing. List of tags defines which pictures are activated. Weight allows to make the picture come up more often. Level decides on whic rule has priority in desiding th weight or can completely disable all lower rules with opcity toggle.
+Rules are the central feature of Wallie. Each rule has a condition, that could be time of day, month, running apps, some system state, a script or any other thing. List of tags defines which pictures are activated. Weight allows to make the picture come up more often. Level decides on which rule has priority in deciding the weight or can completely disable all lower rules with opacity toggle.
 
 #### Events
 
@@ -127,4 +127,4 @@ No Generative AI/LLM was, is being and will ever be used in this project. Any pu
 
 All parts of this Software are licensed under the conditions of the [GNU General Public License v3 or later](https://www.gnu.org/licenses/gpl-3.0.html) as described in [COPYING](./COPYING).
 
-Althrough the GNU GPLv3 or later itself is under the copyright of the Free Software Foundation, the copyright to the Software and the singular files is held by the holders as stated at the top of the applicable files.
+Although the GNU GPLv3 or later itself is under the copyright of the Free Software Foundation, the copyright to the Software and the singular files is held by the holders as stated at the top of the applicable files.

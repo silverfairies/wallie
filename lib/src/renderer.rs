@@ -23,10 +23,10 @@ use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 
 use crate::Error;
 
-///A passthrough Wallpaper renderer interface, which automaticaly tries to detect an applicable wallpaper renderer interface on `Auto::initialize()`.
+///A passthrough Wallpaper renderer interface, which automatically tries to detect an applicable wallpaper renderer interface on `Auto::initialize()`.
 ///Constructed with Auto::default()
 pub struct Auto(Option<Box<dyn Renderer>>);
-///Wallpaper renderer inerface for AWWW
+///Wallpaper renderer interface for AWWW
 pub struct Awww;
 ///Wallpaper renderer interface for swaybg. Used as a fallback for non-X11 enviornments.
 ///Constructed with Swaybg::new()
@@ -47,15 +47,15 @@ pub trait Renderer: fmt::Display {
     /**Function to change the current wallpaper.
      *
      * # Errors
-     * May error on abscence of a requiered executable binary
+     * May error on absence of a required executable binary
      */
     fn change(&mut self, picture: &Path) -> Result<(), Error>;
     /**Initializes the wallpaper renderer.
      *
-     * This Function does not check for whether the renderer got initialized successfuly as well as some of implementations may just display a message to stderr because they represent some larger enviornment like a full desktop enviornment.
+     * This Function does not check for whether the renderer got initialized successfully as well as some of implementations may just display a message to stderr because they represent some larger environment like a full desktop environment.
      *
      * # Errors
-     * May error on abscence of a requiered executable binary
+     * May error on absence of a required executable binary
      */
     #[must_use]
     fn initialize(&mut self, picture: &Path, process_list: &mut System) -> Result<(), Error>;

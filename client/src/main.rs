@@ -45,7 +45,7 @@ Commands:
         Reparses the wallpaper directory or database
 
     info [options]
-        Get curent wallpaper information
+        Get current wallpaper information
         Takes in options:
             -p, --pretty
                 Prettyprint
@@ -54,7 +54,7 @@ Commands:
             -r, --ron
                 Formated as RON, ignores all other arguments besides -p
             -w, --wallpaper
-                Path to curent wallpaper or none
+                Path to current wallpaper or none
             -d, --duration
                 Duration between wallpapers
             -t, --time-left
