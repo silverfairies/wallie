@@ -239,7 +239,7 @@ impl Default for Manager {
             current_wallpaper: None,
             mode: Box::new(Heap::default()),
             sleep: Duration::from_secs(300),
-            renderer: Box::new(renderer::Auto(None)),
+            renderer: Box::new(renderer::Auto::new()),
             process_list: System::new_with_specifics(
                 RefreshKind::nothing().with_processes(ProcessRefreshKind::nothing()),
             ),

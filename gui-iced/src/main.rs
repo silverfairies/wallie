@@ -74,7 +74,7 @@ struct Enviornment {
 
 impl Default for Enviornment {
     fn default() -> Self {
-        let database = Database::load();
+        let database = Database::load().expect("Database failed to load!");
         let load_thumbnails = !args().any(|arg| arg.as_str() == "--no-thumbnail");
         Self {
             current_info: None,
@@ -156,7 +156,7 @@ impl Enviornment {
     }
 
     fn load_database(&mut self) {
-        self.database = Database::load();
+        self.database = Database::load().expect("Database loading failed!");
     }
 
     fn save_database(&mut self) {
